@@ -1,0 +1,195 @@
+<html>
+        <head><title>Downloaded HTML</title></head>
+        <body>
+            <pre style="white-space: pre-wrap; word-wrap: break-word;">We<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pemandu Bijak Digraf</title>
+    <style>
+        :root { --primary: #ffcc00; --road: #333; --bg: #e0f7fa; }
+        body { font-family: 'Arial', sans-serif; text-align: center; background: var(--bg); margin: 0; padding: 20px; }
+        
+        .screen { display: none; max-width: 600px; margin: 30px auto; padding: 30px; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .active { display: block; }
+
+        /* Road & Car */
+        #road-map { position: relative; height: 100px; background: var(--road); border-radius: 50px; margin: 25px 0; overflow: hidden; border: 5px solid #555; }
+        #car { position: absolute; left: 5%; top: 20%; font-size: 50px; transition: left 1s ease-in-out; z-index: 2; }
+        #finish-line { position: absolute; right: 15px; top: 25%; font-size: 30px; }
+
+        input[type="text"] { padding: 12px; font-size: 18px; border-radius: 10px; border: 2px solid #ccc; width: 80%; margin-bottom: 20px; }
+        
+        button { padding: 15px 30px; font-size: 18px; cursor: pointer; border-radius: 50px; border: none; background: #27ae60; color: white; font-weight: bold; }
+        button:hover { background: #219150; }
+        
+        .sentence-box { font-size: 28px; font-weight: bold; margin: 30px 0; color: #2c3e50; }
+        .digraf-hint { color: #e74c3c; border-bottom: 3px solid #e74c3c; }
+        #feedback { font-weight: bold; margin-top: 15px; min-height: 24px; color: #7f8c8d; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        table, th, td { border: 1px solid #ddd; padding: 10px; }
+        th { background: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+    <div id="screen-start" class="screen active">
+        <h1>🚗 Pemandu Bijak Digraf</h1>
+        <p>Sila masukkan nama anda untuk memulakan cabaran:</p>
+        <input type="text" id="playerName" placeholder="Nama anda di sini..." autofocus>
+        <br>
+        <button onclick="startGame()">Mula Memandu!</button>
+    </div>
+
+    <div id="screen-game" class="screen">
+        <h3 id="playerHeading">Pemandu: </h3>
+        <div id="road-map">
+            <div id="car">🚗</div>
+            <div id="finish-line">🏫</div>
+        </div>
+        <div class="sentence-box" id="displaySentence"></div>
+        <button id="micBtn">🎤 Tekan & Baca</button>
+        <div id="feedback">Sedia untuk membaca?</div>
+    </div>
+
+    <div id="screen-report" class="screen">
+        <h2>🏆 Syabas, Anda Telah Sampai!</h2>
+        <div id="reportContent"></div>
+        <br>
+        <button onclick="location.reload()">Main Semula</button>
+    </div>
+
+<script>
+    let currentLevel = 0;
+    let playerName = "";
+    const sentences = [
+        { text: "Burung terbang tinggi", digraf: "ng", progress: 30 },
+        { text: "Adik nyanyi riang", digraf: "ny", progress: 55 },
+        { text: "Kita syukur selalu", digraf: "sy", progress: 80 },
+        { text: "Khamis ada sukan", digraf: "kh", progress: 95 }
+    ];
+
+    function startGame() {
+        const input = document.getElementById('playerName');
+        if (input.value.trim() === "") {
+            alert("Sila masukkan nama anda!");
+            return;
+        }
+        playerName = input.value;
+        document.getElementById('playerHeading').innerText = "Pemandu: " + playerName;
+        switchScreen('screen-start', 'screen-game');
+        updateGame();
+    }
+
+    function switchScreen(hideId, showId) {
+        document.getElementById(hideId).classList.remove('active');
+        document.getElementById(showId).classList.add('active');
+    }
+
+    function updateGame() {
+        if (currentLevel < sentences.length) {
+            const item = sentences[currentLevel];
+            // Highlight digraf dalam ayat
+            document.getElementById('displaySentence').innerHTML = item.text.replace(
+                item.digraf, `<span class="digraf-hint">${item.digraf}</span>`
+            );
+        } else {
+            showFinalReport();
+        }
+    }
+
+    // Web Speech API Logic
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+        alert("Maaf, pelayar anda tidak menyokong rakaman suara. Sila gunakan Google Chrome.");
+    } else {
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'ms-MY';
+
+        document.getElementById('micBtn').onclick = () => {
+            recognition.start();
+            document.getElementById('micBtn').innerText = "Mendengar...";
+            document.getElementById('micBtn').style.background = "#e67e22";
+        };
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript.toLowerCase();
+            const targetDigraf = sentences[currentLevel].digraf;
+
+            if (transcript.includes(targetDigraf)) {
+                document.getElementById('feedback').innerText = "✅ Hebat! Sebutan betul.";
+                document.getElementById('feedback').style.color = "green";
+                document.getElementById('car').style.left = sentences[currentLevel].progress + "%";
+                currentLevel++;
+                setTimeout(updateGame, 1500);
+            } else {
+                showHint(targetDigraf);
+            }
+        };
+
+        recognition.onend = () => {
+            document.getElementById('micBtn').innerText = "🎤 Tekan & Baca";
+            document.getElementById('micBtn').style.background = "#27ae60";
+        };
+    }
+
+    function showHint(type) {
+        const hints = {
+            'ng': "Ingat: 'ng' seperti bunyi loceng 'ng-ng-ng'!",
+            'ny': "Ingat: 'ny' seperti bunyi 'nyam-nyam'!",
+            'sy': "Ingat: 'sy' seperti bunyi 'shhh'!",
+            'kh': "Ingat: 'kh' sebut di kerongkong!"
+        };
+        document.getElementById('feedback').innerText = "❌ " + (hints[type] || "Cuba lagi!");
+        document.getElementById('feedback').style.color = "red";
+    }
+
+    function showFinalReport() {
+        switchScreen('screen-game', 'screen-report');
+        const report = `
+            <table>
+                <tr><th>Nama Murid</th><td>${playerName}</td></tr>
+                <tr><th>Markah Digraf</th><td>${currentLevel} / ${sentences.length}</td></tr>
+                <tr><th>Status</th><td>Pemandu Hebat! Kereta sampai dengan selamat.</td></tr>
+            </table>
+        `;
+        document.getElementById('reportContent').innerHTML = report;
+    }
+</script>
+
+</body>
+</html>lcome! This is an offline-capable Notepad which is a Progressive Web App.
+
+The app serves the following features:
+
+- Your notes are saved in real-time as you type.
+- Installable on supported browsers for offline usage.
+- "Add To Home Screen" feature on Android-supported devices to launch the app from the home screen.
+- Dark mode.
+- Privacy-focused - Never collects your precious data.
+- Light-weight - Loads almost instantly.
+- Writing timer.
+- View Note Statistics.
+- Snapshots.
+- Ability to mimic typewriter sound when typing.
+- Optional break reminders after long writing sessions.
+- Keyboard shortcuts for common actions.
+- Focus mode to leave you with a barebones and pristine editor.
+- Full-screen mode for a distraction-free writing experience.
+- Floating window (in supported browsers) to effectively take notes across other apps.
+- Download notes as plain text, PDF, HTML, and DOCX file.
+- Ability to play ambient noise to help you focus.
+- It's proudly open-source!
+
+CAUTION: Since the app uses the browser's localStorage to store your notes, 
+it's recommended that you take a backup of your notes more often using the 
+"Download Notes" button or by pressing the "ctrl/command + s" keys.
+
+Lastly, if you're using Notepad, and want to support the development, 
+you can buy me a coffee — the link of which is available in the About section.
+
+** Delete this text and start writing your notes **</pre>
+        </body>
+    </html>
